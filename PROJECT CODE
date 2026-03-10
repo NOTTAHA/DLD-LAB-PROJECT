@@ -1,0 +1,193 @@
+/**************************************************************
+ * LAB 1: DATABASE & TABLE BASICS
+ **************************************************************/
+
+-- Retrieve PostgreSQL version
+SELECT version(); [cite: 12]
+
+-- Database Operations
+CREATE DATABASE dvdrental; [cite: 16]
+
+-- Creating Tables with Constraints
+CREATE TABLE accounts (
+    user_id serial PRIMARY KEY,
+    username VARCHAR (50) UNIQUE NOT NULL,
+    password VARCHAR (50) NOT NULL,
+    email VARCHAR (255) UNIQUE NOT NULL,
+    created_on TIMESTAMP NOT NULL,
+    last_login TIMESTAMP
+); [cite: 25, 26, 27, 28, 29, 30, 31, 32]
+
+CREATE TABLE roles (
+    role_id serial PRIMARY KEY,
+    role_name VARCHAR (255) UNIQUE NOT NULL
+); [cite: 34, 35, 38, 39]
+
+-- Composite Primary Key and Foreign Keys
+CREATE TABLE account_roles (
+    user_id INT NOT NULL,
+    role_id INT NOT NULL,
+    grant_date TIMESTAMP,
+    PRIMARY KEY (user_id, role_id),
+    FOREIGN KEY (role_id) REFERENCES roles (role_id),
+    FOREIGN KEY (user_id) REFERENCES accounts (user_id)
+); [cite: 41, 42, 43, 44, 45, 46, 47, 48]
+
+-- Table Alterations
+ALTER TABLE links ADD COLUMN active boolean; [cite: 53]
+ALTER TABLE links ADD COLUMN target VARCHAR(10); [cite: 54]
+ALTER TABLE links DROP COLUMN active; [cite: 57]
+ALTER TABLE links RENAME COLUMN title TO link_title; [cite: 60]
+ALTER TABLE links ALTER COLUMN target SET DEFAULT 'blank'; [cite: 63]
+ALTER TABLE links ADD CHECK (target IN ('self', 'blank', 'parent', 'top')); [cite: 70]
+ALTER TABLE links ADD CONSTRAINT unique_url UNIQUE (url); [cite: 73]
+ALTER TABLE links RENAME TO urls; [cite: 76]
+
+-- Insert Operations
+INSERT INTO links (url, name) VALUES ('https://www.postgresqltutorial.com', 'PostgreSQL Tutorial'); [cite: 79, 80]
+INSERT INTO links (url, name) VALUES ('http://www.oreilly.com', 'O''Reilly Media'); -- Escaped quote [cite: 82]
+INSERT INTO links (url, name, last_update) VALUES ('https://www.google.com', 'Google', '2013-06-01'); [cite: 84, 85]
+
+-- Insert with Returning
+INSERT INTO links (url, name) VALUES ('http://www.postgresql.org', 'PostgreSQL') RETURNING id; [cite: 90]
+
+-- Drop Table Operations
+DROP TABLE author; [cite: 98]
+DROP TABLE IF EXISTS author; [cite: 99]
+DROP TABLE authors CASCADE; [cite: 100]
+DROP TABLE tvshows, animes; [cite: 103]
+
+-- Basic Selection
+SELECT * FROM links; [cite: 105]
+SELECT first_name, last_name, email FROM customer; [cite: 110]
+SELECT first_name || ' ' || last_name, email FROM customer; -- Concatenation [cite: 113, 114]
+
+/**************************************************************
+ * LAB 2: FILTERING & UPDATING
+ **************************************************************/
+
+-- Filtering with WHERE and Operators
+SELECT last_name, first_name FROM customer WHERE first_name = 'Jamie'; [cite: 124]
+SELECT last_name, first_name FROM customer WHERE first_name = 'Jamie' AND last_name = 'Rice'; [cite: 128]
+SELECT first_name, last_name FROM customer WHERE last_name = 'Rodriguez' OR first_name = 'Adam'; [cite: 131]
+SELECT first_name, last_name FROM customer WHERE first_name IN ('Ann', 'Anne', 'Annie'); [cite: 136]
+SELECT first_name, last_name FROM customer WHERE first_name LIKE 'Ann%'; [cite: 138]
+SELECT first_name, LENGTH(first_name) AS name_length FROM customer 
+WHERE first_name LIKE 'A%' AND LENGTH(first_name) BETWEEN 3 AND 5; [cite: 140, 141]
+
+-- Aliases and Distinct
+SELECT first_name, last_name AS surname FROM customer; [cite: 146]
+SELECT DISTINCT bcolor, fcolor FROM distinct_demo; [cite: 157]
+
+-- Null Checks
+SELECT first_name, last_name FROM contacts WHERE phone IS NULL; [cite: 159]
+
+-- Data Modification
+UPDATE courses SET published_date = '2020-08-01' WHERE course_id = 3; [cite: 165]
+DELETE FROM courses WHERE course_id = 10; -- Example delete [cite: 167]
+TRUNCATE TABLE invoices, customers CASCADE; [cite: 178, 180, 181]
+
+/**************************************************************
+ * LAB 3: GROUPING, AGGREGATES, & LAB PRACTICE TABLES
+ **************************************************************/
+
+-- Practice Table Setup
+CREATE TABLE flight (flight_no number, from_loc varchar(20), to_loc varchar(20), distance number, price number); [cite: 223]
+CREATE TABLE aircraft (aid number, aname varchar(20), cruisingrange number); [cite: 224]
+CREATE TABLE certified (eid number, aid number); [cite: 225]
+CREATE TABLE employee (eid number, ename varchar(20), salary number); [cite: 226]
+
+-- Aggregations and Grouping
+SELECT customer_id, SUM(amount) FROM payment GROUP BY customer_id; [cite: 193]
+SELECT staff_id, COUNT(payment_id) FROM payment GROUP BY staff_id; [cite: 196]
+SELECT customer_id, SUM(amount) FROM payment GROUP BY customer_id HAVING SUM(amount) > 200; [cite: 208]
+SELECT DATE(payment_date) AS paid_date, SUM(amount) FROM payment GROUP BY DATE(payment_date); [cite: 201, 202]
+
+-- Sorting
+SELECT first_name, last_name FROM customer ORDER BY first_name ASC, last_name DESC; [cite: 221]
+
+/**************************************************************
+ * LAB 4: CONSTRAINTS IN DEPTH
+ **************************************************************/
+
+-- Foreign Key with Actions
+CREATE TABLE customers(
+    customer_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_name VARCHAR (255) NOT NULL
+); [cite: 297, 298, 299, 300]
+
+CREATE TABLE contacts (
+    contact_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id INT,
+    contact_name VARCHAR (255) NOT NULL,
+    CONSTRAINT fk_customer FOREIGN KEY (customer_id) REFERENCES customers (customer_id) ON DELETE CASCADE
+); [cite: 305, 306, 307, 310, 316, 317]
+
+-- Advanced Check Constraints
+CREATE TABLE employees (
+    id SERIAL PRIMARY KEY,
+    birth_date DATE CHECK (birth_date > '1900-01-01'),
+    joined_date DATE CHECK (joined_date > birth_date),
+    salary numeric CHECK (salary > 0)
+); [cite: 333, 334, 337, 338, 339]
+
+-- Multi-column Unique and Not Null
+ALTER TABLE production_orders ALTER COLUMN qty SET NOT NULL; [cite: 387]
+CREATE TABLE users (
+    id serial PRIMARY KEY,
+    username VARCHAR (50),
+    email VARCHAR (50),
+    CONSTRAINT username_email_notnull CHECK (NOT ((username IS NULL OR username = '') AND (email IS NULL OR email = '')))
+); [cite: 397, 398, 399, 401, 402, 403, 404]
+
+/**************************************************************
+ * LAB 5: ADVANCED SUBQUERIES & STRING_AGG
+ **************************************************************/
+
+-- Aggregate String Concatenation
+SELECT team_name, STRING_AGG(player_name, ',' ORDER BY player_name ASC) AS players 
+FROM players GROUP BY team_name; [cite: 440, 441, 443]
+
+-- Subqueries (Scalar, IN, EXISTS, ALL)
+SELECT title FROM film WHERE replacement_cost = (SELECT MAX(replacement_cost) FROM film); [cite: 420, 421, 424]
+SELECT first_name, last_name FROM employees WHERE salary > (SELECT AVG(salary) FROM employees); [cite: 455, 456]
+SELECT department_id FROM employees GROUP BY department_id 
+HAVING AVG(salary) >= ALL (SELECT AVG(salary) FROM employees GROUP BY department_id); [cite: 459, 460, 461, 462]
+SELECT first_name FROM employees WHERE EXISTS (SELECT 1 FROM employees WHERE manager_id = employees.employee_id); [cite: 488, 489, 490]
+
+/**************************************************************
+ * LAB 6: JOINS
+ **************************************************************/
+
+-- Inner, Left, Right, Full Joins
+SELECT * FROM invoice INNER JOIN item ON invoice.item_no = item.item_no; [cite: 557]
+SELECT item.item_no, item_descrip, invoice.invoice_no FROM item 
+LEFT JOIN invoice ON item.item_no = invoice.item_no; [cite: 564, 565]
+SELECT * FROM invoice FULL OUTER JOIN item ON invoice.item_no = item.item_no; [cite: 585]
+
+-- Specialized Joins
+-- Anti-Join
+SELECT t1.* FROM Table1 t1 LEFT JOIN Table2 t2 ON t1.id = t2.id WHERE t2.id IS NULL; [cite: 597, 598, 599]
+-- Self Join
+SELECT a.name, b.age FROM CUSTOMERS a, CUSTOMERS b WHERE a.SALARY < b.SALARY; [cite: 619, 620]
+
+/**************************************************************
+ * CHEAT SHEET: UNIONS, VIEWS, & TRIGGERS
+ **************************************************************/
+
+-- Set Operations
+SELECT c1, c2 FROM t1 UNION SELECT c1, c2 FROM t2; [cite: 629]
+SELECT c1, c2 FROM t1 INTERSECT SELECT c1, c2 FROM t2; [cite: 631]
+
+-- Indexes
+CREATE INDEX idx_name ON t(c1, c2); [cite: 640]
+CREATE UNIQUE INDEX idx_unique_name ON t(c3, c4); [cite: 642]
+
+-- Views
+CREATE VIEW v_active_users AS SELECT username, email FROM accounts WHERE last_login IS NOT NULL; -- Example View [cite: 646]
+CREATE OR REPLACE VIEW v_check AS SELECT c1, c2 FROM t WITH LOCAL CHECK OPTION; [cite: 649]
+
+-- Triggers
+CREATE TRIGGER before_insert_person
+BEFORE INSERT ON person 
+FOR EACH ROW EXECUTE PROCEDURE some_stored_procedure(); [cite: 664, 665, 666, 667]
